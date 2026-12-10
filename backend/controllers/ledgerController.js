@@ -117,7 +117,12 @@ exports.getLedgerData = async (req, res) => {
         const creditors = await Supplier.findAll({ where: { outstanding_balance: { [Op.gt]: 0 }, ...userFilter }, order: [['outstanding_balance', 'DESC']] });
 
         // Build Daybook Filter
-        let daybookWhere = {};
+        let daybookWhere = { 
+            
+                        type: { [Op.notIn]: ['PIGMY_PAYMENT'] } // 👈 Hide these customer entries
+
+
+        };
         if (from && to) {
             daybookWhere.createdAt = { [Op.between]: [new Date(`${from}T00:00:00.000Z`), new Date(`${to}T23:59:59.999Z`)] };
         }

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { MasterService } from '../../../services/master';
+import { PigmyService } from '../../../services/pigmy'; // 👈 Import added
 
 @Component({
   selector: 'app-customer-form',
@@ -12,7 +13,10 @@ import { MasterService } from '../../../services/master';
   styleUrl: './customer-form.css'
 })
 export class CustomerForm implements OnInit {
-  customer = { name: '', mobile: '', email: '', gstin: '', address: '', credit_limit: 0 };
+  // 👇 Added agent_id: null here
+  customer = { name: '', mobile: '', email: '', gstin: '', address: '', credit_limit: 0, agent_id: null };
+  
+  agents: any[] = []; // 👈 Array for the dropdown
   endpoint = 'customers';
   editingId: number | null = null;
   
@@ -22,12 +26,17 @@ export class CustomerForm implements OnInit {
 
   constructor(
     private masterService: MasterService,
+    private pigmyService: PigmyService, // 👈 Inject added
     private router: Router,
     private route: ActivatedRoute
   ) {}
 
   ngOnInit() {
-    // Check if there is an ID in the URL (e.g., /masters/customers/edit/5)
+    // 👇 Fetch agents when the form loads
+    this.pigmyService.getAgents(0).subscribe(res => {
+      if (res.success) this.agents = res.data;
+    });
+
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       this.editingId = Number(idParam);
@@ -36,15 +45,14 @@ export class CustomerForm implements OnInit {
   }
 
   loadCustomer(id: number) {
-    // Assuming your backend has a getById, or we just fetch all and find it.
-    // For now, let's fetch all and find the one we need.
     this.masterService.getAll<any>(this.endpoint).subscribe(data => {
       const found = data.find(c => c.id === id);
       if (found) {
         this.customer = { 
           name: found.name, mobile: found.mobile, email: found.email || '', 
           gstin: found.gstin || '', address: found.address || '', 
-          credit_limit: Number(found.credit_limit) 
+          credit_limit: Number(found.credit_limit),
+          agent_id: found.agent_id || null // 👈 Load assigned agent
         };
       }
     });
@@ -64,7 +72,6 @@ export class CustomerForm implements OnInit {
     request.subscribe({
       next: () => {
         this.isSaving = false;
-        // Navigate back to the list page after saving
         this.router.navigate(['/masters/customers']);
       },
       error: (err) => {

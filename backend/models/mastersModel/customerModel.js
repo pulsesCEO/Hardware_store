@@ -8,6 +8,7 @@ const Customer = sequelize.define('Customer', {
     email: { type: DataTypes.STRING, allowNull: true },   
     gstin: { type: DataTypes.STRING, allowNull: true },   
     address: { type: DataTypes.TEXT, allowNull: true },   
+    agent_id: { type: DataTypes.INTEGER, allowNull: true },
     credit_limit: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0.00 },
     outstanding_balance: { type: DataTypes.DECIMAL(10, 2), defaultValue: 0.00 },
       created_by: { type: DataTypes.INTEGER, allowNull: true } 
