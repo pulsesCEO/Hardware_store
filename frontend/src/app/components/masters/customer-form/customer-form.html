@@ -85,6 +85,27 @@
           <input type="number" [(ngModel)]="customer.credit_limit" placeholder="0" 
                  class="w-full border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-gray-50/50 focus:bg-white text-gray-800 placeholder-gray-400">
         </div>
+      </div> 
+
+
+            <!-- Section 2.5: Agent Assignment -->
+      <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b border-gray-100 pb-2">Agent Assignment</h3>
+      
+      <div class="mb-8">
+        <div>
+          <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
+            <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+            Assign to Pigmy Agent
+          </label>
+          <select [(ngModel)]="customer.agent_id" name="agent_id" 
+                  class="w-full border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-gray-50/50 focus:bg-white text-gray-800">
+            <option [ngValue]="null">-- No Agent Assigned (Unassigned) --</option>
+            <option *ngFor="let agent of agents" [ngValue]="agent.id">
+              {{ agent.agent_code }} - {{ agent.first_name }} {{ agent.last_name }}
+            </option>
+          </select>
+          <p class="text-xs text-gray-500 mt-2">If you assign an agent, only that agent will be able to see this customer during Pigmy Export.</p>
+        </div>
       </div>
 
       <!-- Section 3: Address -->

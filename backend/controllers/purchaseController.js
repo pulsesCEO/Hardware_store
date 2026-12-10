@@ -138,14 +138,23 @@ exports.createPurchase = async (req, res) => {
         const isCredit = payment_mode === 'Supplier Credit';
 
         // 1. Create the Purchase record
-        const newPurchase = await Purchase.create({
+        // const newPurchase = await Purchase.create({
+        //     purchase_no,
+        //     supplier_id,
+        //     sub_total,
+        //     tax_amount,
+        //     total_amount,
+        //     payment_mode,
+        //     status: isCredit ? 'Unpaid' : 'Paid' 
+        // }, { transaction: t }); 
+
+                const newPurchase = await Purchase.create({
             purchase_no,
             supplier_id,
             sub_total,
             tax_amount,
             total_amount,
-            payment_mode,
-            status: isCredit ? 'Unpaid' : 'Paid' 
+            payment_status: isCredit ? 'Unpaid' : 'Paid' // 👈 Use the correct column name
         }, { transaction: t });
 
         // 2. Save items and increase stock

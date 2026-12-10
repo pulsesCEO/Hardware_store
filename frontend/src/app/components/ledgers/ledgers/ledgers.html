@@ -216,12 +216,26 @@
             <tr class="border-b border-gray-100 hover:bg-blue-50/50 even:bg-gray-50/50 transition-colors">
               <td class="p-4 text-sm text-gray-600 font-medium">{{ entry.createdAt | date:'dd/MM/yyyy' }}</td>
               <td class="p-4 text-sm font-medium text-gray-800">{{ entry.description }}</td>
-              <td class="p-4">
+              <!-- <td class="p-4">
                 <span class="px-3 py-1 rounded-full text-xs font-bold tracking-wide shadow-sm"
                       [ngClass]="entry.type === 'INFLOW' ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-red-100 text-red-700 border border-red-200'">
                   {{ entry.type }}
                 </span>
-              </td>
+              </td> -->
+<td class="p-4">
+  <span class="px-3 py-1 rounded-full text-xs font-bold tracking-wide shadow-sm"
+        [ngClass]="{
+          'bg-green-100 text-green-700 border border-green-200': entry.type === 'INFLOW',
+          'bg-red-100 text-red-700 border border-red-200': entry.type === 'OUTFLOW',
+          'bg-blue-100 text-blue-700 border border-blue-200': entry.type === 'AGENT_COLLECTION'
+        }">
+    {{ entry.type === 'AGENT_COLLECTION' ? 'INFO' : entry.type }}
+  </span>
+</td>
+
+
+
+
               <td class="p-4 text-right text-sm font-bold" 
                   [ngClass]="entry.type === 'INFLOW' ? 'text-green-600' : 'text-gray-300'">
                 {{ entry.type === 'INFLOW' ? '₹' + entry.amount : '-' }}

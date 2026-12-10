@@ -30,6 +30,7 @@ const PurchaseItem = require('./models/salesModel/purchaseItemModel');
 const ledgerRoutes = require('./routes/ledgerRoutes');
 const statementRoutes = require('./routes/statementRoutes');
 const User = require('./models/userModel');
+const pigmyRoutes = require('./routes/pigmyRoutes');
 // ==========================================
 // 👇 3. DATABASE RELATIONSHIPS (Centralized)
 // ==========================================
@@ -72,7 +73,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/inventory', inventoryRoutes); 
 app.use('/api/purchases', purchaseRoutes);
 app.use('/api/ledgers', ledgerRoutes);
-app.use('/api/statements', statementRoutes);
+app.use('/api/statements', statementRoutes); 
+app.use('/api/pigmy', pigmyRoutes);
+
+
 app.get('/api/health', async (req, res) => {
     try {
         await sequelize.authenticate();

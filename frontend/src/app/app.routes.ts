@@ -23,8 +23,18 @@ import { GstMaster } from './components/masters/gst-master/gst-master';
 import { BankMaster } from './components/masters/bank-master/bank-master';
 import { UserMaster } from './components/masters/user-master/user-master';
 import { PigmyMachine } from './components/pigmy-machine/pigmy-machine/pigmy-machine';
-import { ExportData } from './components/pigmy-machine/export-data/export-data';
-import { ImportData } from './components/pigmy-machine/import-data/import-data';
+
+// import { ExportData } from './components/pigmy-machine/export-data/export-data';
+// import { ImportData } from './components/pigmy-machine/import-data/import-data';
+
+import { ExportDataComponent } from './components/pigmy-machine/export-data/export-data';
+import { ImportDataComponent } from './components/pigmy-machine/import-data/import-data';
+import { AgentManagementComponent } from './components/pigmy-machine/agent-management/agent-management';
+import { AgentLedgerComponent } from './components/pigmy-machine/agent-ledger/agent-ledger';
+
+
+
+
 import { Statement } from './components/statements/statement/statement';
 
 export const routes: Routes = [
@@ -141,16 +151,29 @@ export const routes: Routes = [
   },
   { 
     path: 'pigmy-machine/export', 
-    component: ExportData, 
+    component:ExportDataComponent, 
     canActivate: [AuthGuard], 
     data: { roles: ['super_admin', 'admin'] } 
   },
   { 
     path: 'pigmy-machine/import', 
-    component: ImportData, 
+    component:ImportDataComponent, 
     canActivate: [AuthGuard], 
     data: { roles: ['super_admin', 'admin'] } 
-  },
+  }, 
+
+{ 
+  path: 'pigmy-machine/agents', 
+  component: AgentManagementComponent 
+}, 
+
+
+{ 
+  path: 'pigmy-machine/agent-ledger', 
+  component: AgentLedgerComponent 
+},
+
+
 { path: 'statements', component: Statement, canActivate: [AuthGuard] },
 
 
