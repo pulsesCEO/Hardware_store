@@ -93,5 +93,10 @@ export class PigmyService {
     created_by: number;
   }): Observable<SimpleResponse> {
     return this.http.post<SimpleResponse>(`${this.base}/import/submit`, payload);
+  }   
+
+
+    depositAgentCash(payload: { agent_id: number; amount: number; user_id: number; agent_name: string }): Observable<SimpleResponse> {
+    return this.http.post<SimpleResponse>(`${this.base}/agents/deposit`, payload);
   }
 }

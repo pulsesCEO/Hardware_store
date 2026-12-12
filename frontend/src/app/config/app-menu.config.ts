@@ -88,9 +88,16 @@ export const APP_MENU: MenuItem[] = [
         path: '/pigmy-machine/agent-ledger',
         icon: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
         moduleKey: 'pigmy_agent_ledger'
+      }, 
+      {
+        label: 'Manual Import',
+        path: '/pigmy-machine/manual-import',
+        icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4 4m0 0l-4-4m4 4V4',
+        moduleKey: 'pigmy_manual_import'
       }
     ]
   },
+     
   
     { 
     label: 'Statements', 
@@ -117,9 +124,17 @@ export const APP_MENU: MenuItem[] = [
         path: '/reports/stock', 
         icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
         moduleKey: 'reports_stock'
+      } ,
+      {
+        label: 'Daily Collection Report',
+        path: '/reports/daily-scroll',
+        icon: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+        moduleKey: 'reports_daily_scroll'
       }
     ]
-  }, 
+  },
+      
+    
 
   {
     label: 'Masters',
