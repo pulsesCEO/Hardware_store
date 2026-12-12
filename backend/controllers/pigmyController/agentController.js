@@ -3,6 +3,8 @@ const Customer = require('../../models/mastersModel/customerModel');
 const { Op } = require('sequelize');
 const Ledger = require('../../models/ledgerModel');
 const AgentTracking = require('../../models/pigmyModel/agentTrackingModel');
+const sequelize = require('../../config/database');
+const TempPigmy = require('../../models/pigmyModel/tempPigmyModel'); 
 
 // 1. Get all active agents
 exports.getAllAgents = async (req, res) => {
@@ -196,6 +198,97 @@ exports.depositAgentCash = async (req, res) => {
 
         res.json({ success: true, message: 'Cash deposited successfully' });
     } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};   
+
+
+
+exports.getDailyCollectionReport = async (req, res) => {
+    try {
+        const { from, to, agent_id } = req.query;
+        
+        // 1. Build the base query for Ledger (only Pigmy Payments)
+        let whereClause = { 
+            type: 'PIGMY_PAYMENT',
+            customer_id: { [Op.ne]: null } // Ensure it's linked to a customer
+        };
+
+        // Date Filters
+        if (from && to) {
+            whereClause.createdAt = { 
+                [Op.between]: [
+                    new Date(`${from}T00:00:00.000Z`), 
+                    new Date(`${to}T23:59:59.999Z`)
+                ] 
+            };
+        }
+
+        // 2. Fetch the Ledger entries
+        const ledgerEntries = await Ledger.findAll({
+            where: whereClause,
+            order: [['createdAt', 'DESC']]
+        });
+
+        // 3. Build the final report by joining data manually (safer than SQL JOIN)
+        const reportData = [];
+
+        for (const entry of ledgerEntries) {
+            // Get customer name
+            const customer = await Customer.findByPk(entry.customer_id);
+            
+            // Find the AgentTracking record that matches this session
+            // We extract the session from the reference_id (e.g., "PIGMY-abc123")
+            const sessionId = entry.reference_id.replace('PIGMY-', '');
+            
+            // NOTE: If you saved the session_id in AgentTracking, you could query it directly.
+            // Since we didn't, we find the tracking record created at the exact same time
+            // (or we can just fetch the agent if the user is filtering by one)
+            
+            // Better approach: Fetch tracking record by checking the timestamp +/- 5 seconds
+            const tracking = await AgentTracking.findOne({
+                where: {
+                    createdAt: {
+                        [Op.between]: [
+                            new Date(entry.createdAt.getTime() - 5000), // 5 seconds before
+                            new Date(entry.createdAt.getTime() + 5000)  // 5 seconds after
+                        ]
+                    }
+                }
+            });
+
+            // Get agent details (if tracking exists)
+            let agentName = 'Unknown Agent';
+            let agentCode = '-';
+            let agentId = null;
+            
+            if (tracking) {
+                agentId = tracking.agent_id;
+                agentCode = tracking.agent_code;
+                const agent = await Agent.findByPk(tracking.agent_id);
+                if (agent) agentName = `${agent.first_name} ${agent.last_name}`;
+            }
+
+            // Filter by Agent (if requested)
+            if (agent_id && agent_id !== 'all' && agentId !== parseInt(agent_id)) {
+                continue; // Skip if not the requested agent
+            }
+
+            reportData.push({
+                id: entry.id,
+                date: entry.createdAt,
+                customer_name: customer ? customer.name : 'Unknown Customer',
+                description: entry.description,
+                amount: entry.amount,
+                agent_name: agentName,
+                agent_code: agentCode
+            });
+        }
+
+        res.json({ success: true, data: reportData });
+
+    } catch (error) {
+        console.error("Daily Report Error:", error);
         res.status(500).json({ success: false, message: error.message });
     }
 };

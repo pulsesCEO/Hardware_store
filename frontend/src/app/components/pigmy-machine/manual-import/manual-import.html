@@ -1,0 +1,71 @@
+<div class="h-[calc(100vh-80px)] flex flex-col p-6 w-full max-w-7xl mx-auto">
+  
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6 shrink-0">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Manual Collection Entry</h1>
+      <p class="text-gray-500 text-sm mt-1">Enter Pigmy collections manually if the machine is unavailable.</p>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div class="bg-red-100 text-red-700 p-4 rounded-lg mb-4">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="bg-green-100 text-green-700 p-4 rounded-lg mb-4">{{ successMessage }}</div>
+  }
+
+  <!-- Filter -->
+  <div class="bg-white p-5 rounded-xl border border-gray-200 mb-6 shrink-0">
+    <label class="block text-sm font-semibold text-gray-700 mb-2">Select Agent *</label>
+    <select [(ngModel)]="selectedAgentCode" (change)="onAgentChange()" class="w-full md:w-1/2 px-4 py-2 border rounded-lg bg-white">
+      <option value="">-- Select Agent --</option>
+      <option *ngFor="let a of agents" [value]="a.agent_code">
+        {{ a.agent_code }} - {{ a.first_name }} {{ a.last_name }}
+      </option>
+    </select>
+  </div>
+
+  <!-- Table -->
+  @if (isLoading) {
+    <div class="text-center p-10 text-gray-500">Loading customers...</div>
+  } @else if (accounts.length > 0) {
+    <div class="bg-white rounded-xl border border-gray-200 flex-1 overflow-hidden flex flex-col">
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-left">
+          <thead class="bg-gray-50 sticky top-0 border-b">
+            <tr>
+              <th class="p-4 text-xs font-semibold text-gray-600 uppercase">Account No</th>
+              <th class="p-4 text-xs font-semibold text-gray-600 uppercase">Customer Name</th> 
+                <th class="p-4 text-xs font-semibold text-gray-600 uppercase">Outstanding Balance</th> 
+              <th class="p-4 text-xs font-semibold text-gray-600 uppercase">Amount Collected (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (acc of accounts; track acc.account_no) {
+              <tr class="border-b hover:bg-gray-50">
+                <td class="p-4 font-mono text-sm text-blue-700">{{ acc.account_no }}</td>
+                <td class="p-4 font-medium text-gray-800">{{ acc.holder_name }}</td>
+                   <!-- 👇 NEW COLUMN DATA 👇 -->
+                <td class="p-4 font-bold text-red-600">₹{{ acc.outstanding_balance | number:'1.2-2' }}</td> 
+                <td class="p-4">
+                  <input type="number" [(ngModel)]="acc.amount" min="0" 
+                         class="w-32 px-3 py-1.5 border rounded-lg text-right font-bold text-green-600 focus:ring-2 focus:ring-blue-500 outline-none">
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Footer -->
+      <div class="bg-gray-100 border-t p-4 flex justify-between items-center shrink-0">
+        <div class="font-bold text-gray-800 text-lg">Total: ₹{{ getGrandTotal() | number:'1.2-2' }}</div>
+        <button (click)="submitManualEntry()" [disabled]="getGrandTotal() <= 0 || isSubmitting" 
+                class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg font-medium disabled:opacity-50">
+          {{ isSubmitting ? 'Posting...' : 'Post Manual Voucher' }}
+        </button>
+      </div>
+    </div>
+  }
+</div>

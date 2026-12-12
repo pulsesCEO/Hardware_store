@@ -12,7 +12,8 @@ router.get('/accounts/:agent_id', agentController.getAccountsForExport);
 router.put('/agents/:id', agentController.updateAgent);
 router.delete('/agents/:id', agentController.deleteAgent);
 router.get('/agents/:agent_id/ledger', agentController.getAgentLedger);
-router.post('/agents/deposit', agentController.depositAgentCash);
+router.post('/agents/deposit', agentController.depositAgentCash); 
+router.get('/reports/daily', agentController.getDailyCollectionReport);
 
 // Import Routes
 router.post('/import/temp', importController.uploadTempData);

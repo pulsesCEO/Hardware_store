@@ -11,4 +11,5 @@ const Inventory = sequelize.define('Inventory', {
     current_stock: { type: DataTypes.FLOAT, allowNull: false, defaultValue: 0 }
 }, { tableName: 'inventory_items', timestamps: true });
 
-module.exports = Inventory;
+module.exports = Inventory;  
+

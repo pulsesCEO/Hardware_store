@@ -139,25 +139,53 @@ export class ImportDataComponent implements OnInit, OnDestroy {
     reader.readAsText(this.selectedFile);
   }
 
-  /** .DAT format: ACCOUNT_NO,HOLDER_NAME,AMOUNT */
+  /** .DAT format: ACCOUNT_NO,HOLDER_NAME,AMOUNT */ 
+  
+   /** .DAT format from machine: branch,agent,lastacc,date,pwd,entries,days, (header) 
+   *  Data: account, zero, zero, zero, zero, zero, zero, zero, NAME, AMOUNT, DATE 
+   */
   private parseDatFile(text: string): { account_no: string; holder_name: string; collected_total_amount: number }[] {
-    return text
-      .split(/\r?\n/)
-      .map(l => l.trim())
-      .filter(l => l.length > 0)
-      .map(line => {
-        const parts = line.split(',');
-        if (parts.length < 3) throw new Error(`Bad line: "${line}"`);
-        const [account_no, holder_name, amountStr] = parts;
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    
+    const parsedData: any[] = [];
+
+    // Start from index 1 to skip the Header line
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      const parts = line.split(',');
+
+      // Ensure the line has enough columns (we need at least 11 based on the screenshot)
+      if (parts.length >= 11) {
+        const account_no = parts[0].trim();
+        
+        // The name is usually at index 8 (9th column), padding is handled with trim()
+        const holder_name = parts[8].trim(); 
+        
+        // The collected amount is at index 9 (10th column)
+        const amountStr = parts[9].trim();
         const amt = parseFloat(amountStr);
-        if (isNaN(amt) || amt < 0) throw new Error(`Bad amount: "${line}"`);
-        return {
-          account_no: account_no.trim(),
-          holder_name: holder_name.trim(),
-          collected_total_amount: amt
-        };
-      });
+
+        // Only add if amount is a valid number
+        if (!isNaN(amt)) {
+          parsedData.push({
+            account_no: account_no,
+            holder_name: holder_name,
+            collected_total_amount: amt
+          });
+        }
+      }
+    }
+
+    if (parsedData.length === 0) {
+       throw new Error("No valid account lines found in the file.");
+    }
+
+    return parsedData;
   }
+
+
+
+
 
   // ---- Inline edit → PUT ----
   saveAmount(account: AccountRow): void {

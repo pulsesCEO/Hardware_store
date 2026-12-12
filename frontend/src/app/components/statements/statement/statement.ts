@@ -20,6 +20,9 @@ export class Statement implements OnInit {
   selectedId: number | null = null;
   selectedName: string = '';
   
+  searchAccount: string = '';
+  isDropdownOpen: boolean = false; // 👈 Controls the dropdown visibility
+  
   fromDate: string = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
   toDate: string = new Date().toISOString().split('T')[0];
 
@@ -32,11 +35,9 @@ export class Statement implements OnInit {
   ) {}
 
   ngOnInit() {
-    // 1. Fetch Customers and Suppliers for the dropdowns
     this.masterService.getAll<any>('customers').subscribe(data => this.customers = data);
     this.masterService.getAll<any>('suppliers').subscribe(data => this.suppliers = data);
 
-    // 2. Listen for the ID passed from the button click
     this.route.queryParams.subscribe(params => {
       const type = params['type'];
       const id = params['id'];
@@ -45,7 +46,6 @@ export class Statement implements OnInit {
         this.currentTab = type;
         this.selectedId = Number(id);
         
-        // Slight delay to ensure dropdown data is loaded before we try to select
         setTimeout(() => {
           this.loadStatement();
         }, 500); 
@@ -56,7 +56,29 @@ export class Statement implements OnInit {
   switchTab(tab: string) {
     this.currentTab = tab;
     this.selectedId = null;
+    this.searchAccount = '';
+    this.isDropdownOpen = false; // Close dropdown on tab switch
     this.statementData = { totalDebit: 0, totalCredit: 0, grandTotal: 0, transactions: [] };
+  }
+
+  // Filter Customers by Name or Account No (ID)
+  get filteredCustomers() {
+    if (!this.searchAccount) return this.customers;
+    const term = this.searchAccount.toLowerCase();
+    return this.customers.filter(c => 
+      c.name.toLowerCase().includes(term) || 
+      (c.id && c.id.toString().includes(term))
+    );
+  }
+
+  // Filter Suppliers by Name or Account No (ID)
+  get filteredSuppliers() {
+    if (!this.searchAccount) return this.suppliers;
+    const term = this.searchAccount.toLowerCase();
+    return this.suppliers.filter(s => 
+      s.company_name.toLowerCase().includes(term) || 
+      (s.id && s.id.toString().includes(term))
+    );
   }
 
   loadStatement() {
@@ -64,7 +86,11 @@ export class Statement implements OnInit {
 
     const list = this.currentTab === 'debtors' ? this.customers : this.suppliers;
     const selected = list.find(c => c.id === this.selectedId);
-    this.selectedName = selected ? (this.currentTab === 'debtors' ? selected.name : selected.company_name) : '';
+    
+    if (selected) {
+      this.selectedName = this.currentTab === 'debtors' ? selected.name : selected.company_name;
+      this.searchAccount = this.selectedName; 
+    }
 
     const endpoint = this.currentTab === 'debtors' 
       ? `http://localhost:5000/api/statements/customer/${this.selectedId}`

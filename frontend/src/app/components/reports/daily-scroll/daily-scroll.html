@@ -1,0 +1,207 @@
+<div class="h-[calc(100vh-80px)] flex flex-col p-6 w-full max-w-7xl mx-auto print:p-0 print:m-0 print:h-auto print:w-full print:block">
+  
+  <!-- Print Header (Only visible on print) -->
+  <div class="hidden print:block mb-6 text-center">
+    <h1 class="text-2xl font-bold text-black uppercase">Daily Scroll Report</h1>
+    <p class="text-sm text-gray-700">Period: {{ fromDate | date:'dd/MM/yyyy' }} to {{ toDate | date:'dd/MM/yyyy' }}</p>
+  </div>
+
+  <!-- Screen Header -->
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 shrink-0 print:hidden">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Daily Scroll Report</h1>
+      <p class="text-gray-500 text-sm mt-1">Agent-wise and Customer-wise Pigmy Collections.</p>
+    </div>
+
+    <div class="flex gap-2">
+      <button (click)="exportToExcel()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium flex items-center transition-colors">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Export to Excel
+      </button>
+      <button (click)="printReport()" class="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg shadow-sm font-medium flex items-center transition-colors">
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        Print
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6 shrink-0 flex flex-wrap gap-4 items-end print:hidden">
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-1">From Date</label>
+      <input type="date" [(ngModel)]="fromDate" (change)="loadReport()" class="px-4 py-2 border border-gray-300 rounded-lg outline-none text-sm">
+    </div>
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-1">To Date</label>
+      <input type="date" [(ngModel)]="toDate" (change)="loadReport()" class="px-4 py-2 border border-gray-300 rounded-lg outline-none text-sm">
+    </div>
+    <div class="flex-1 min-w-[200px]">
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Agent</label>
+      <select [(ngModel)]="selectedAgentId" (change)="loadReport()" class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none text-sm bg-white">
+        <option value="all">-- All Agents --</option>
+        <option *ngFor="let a of agents" [value]="a.id">{{ a.agent_code }} - {{ a.first_name }} {{ a.last_name }}</option>
+      </select>
+    </div>
+    <button (click)="loadReport()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+      Refresh
+    </button>
+  </div>
+
+  <!-- View Tabs -->
+  <div class="flex gap-2 mb-4 print:hidden">
+    <button (click)="viewMode = 'detailed'" 
+            [ngClass]="viewMode === 'detailed' ? 'bg-slate-800 text-white' : 'bg-white text-gray-600 border border-gray-200'"
+            class="px-4 py-2 rounded-lg font-medium text-sm transition-colors">
+      Detailed View
+    </button>
+    <button (click)="viewMode = 'agent'" 
+            [ngClass]="viewMode === 'agent' ? 'bg-slate-800 text-white' : 'bg-white text-gray-600 border border-gray-200'"
+            class="px-4 py-2 rounded-lg font-medium text-sm transition-colors">
+      Summary by Agent
+    </button>
+    <button (click)="viewMode = 'customer'" 
+            [ngClass]="viewMode === 'customer' ? 'bg-slate-800 text-white' : 'bg-white text-gray-600 border border-gray-200'"
+            class="px-4 py-2 rounded-lg font-medium text-sm transition-colors">
+      Summary by Customer
+    </button>
+  </div>
+
+  <!-- Table Container -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-200 flex-1 overflow-hidden flex flex-col print:border-none print:shadow-none">
+    <div class="overflow-auto flex-1 custom-scrollbar">
+      
+      <!-- 1. DETAILED VIEW -->
+      @if (viewMode === 'detailed') {
+        <table id="detailedTable" class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-gray-50 text-gray-600 z-10 border-b border-gray-200 print:bg-gray-100">
+            <tr class="text-xs uppercase tracking-wider font-semibold">
+              <th class="p-4 print:p-2">Date</th>
+              <th class="p-4 print:p-2">Agent</th>
+              <th class="p-4 print:p-2">Customer Name</th>
+              <th class="p-4 print:p-2">Description</th>
+              <th class="p-4 print:p-2 text-right">Amount Collected</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading) {
+              <tr><td colspan="5" class="p-8 text-center text-gray-500">Loading report...</td></tr>
+            } @else {
+              @for (row of reportData; track row.id) {
+                <tr class="border-b border-gray-100 hover:bg-blue-50/50 transition-colors print:border-b print:border-gray-300">
+                  <td class="p-4 print:p-2 text-sm text-gray-600 print:text-black">{{ row.date | date:'dd/MM/yyyy hh:mm a' }}</td>
+                  <td class="p-4 print:p-2 font-medium text-blue-700 print:text-black">{{ row.agent_name }} ({{ row.agent_code }})</td>
+                  <td class="p-4 print:p-2 text-gray-800 font-semibold print:text-black">{{ row.customer_name }}</td>
+                  <td class="p-4 print:p-2 text-sm text-gray-500 print:text-black">{{ row.description }}</td>
+                  <td class="p-4 print:p-2 text-right font-bold text-green-600 print:text-black">₹{{ row.amount }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="p-8 text-center text-gray-500">No collections found.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      }
+
+      <!-- 2. SUMMARY BY AGENT -->
+      @if (viewMode === 'agent') {
+        <table id="agentTable" class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-gray-50 text-gray-600 z-10 border-b border-gray-200 print:bg-gray-100">
+            <tr class="text-xs uppercase tracking-wider font-semibold">
+              <th class="p-4 print:p-2">Agent Name</th>
+              <th class="p-4 print:p-2">Agent Code</th>
+              <th class="p-4 print:p-2 text-center">Total Customers Visited</th>
+              <th class="p-4 print:p-2 text-right">Total Amount Collected</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of agentSummary; track row.agent_name) {
+              <tr class="border-b border-gray-100 hover:bg-blue-50/50 transition-colors print:border-b print:border-gray-300">
+                <td class="p-4 print:p-2 font-bold text-gray-800 print:text-black">{{ row.agent_name }}</td>
+                <td class="p-4 print:p-2 text-blue-700 font-mono print:text-black">{{ row.agent_code }}</td>
+                <td class="p-4 print:p-2 text-center text-gray-600 print:text-black">{{ row.count }}</td>
+                <td class="p-4 print:p-2 text-right font-bold text-green-600 print:text-black">₹{{ row.totalAmount }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="p-8 text-center text-gray-500">No collections found.</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      <!-- 3. SUMMARY BY CUSTOMER -->
+      @if (viewMode === 'customer') {
+        <table id="customerTable" class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-gray-50 text-gray-600 z-10 border-b border-gray-200 print:bg-gray-100">
+            <tr class="text-xs uppercase tracking-wider font-semibold">
+              <th class="p-4 print:p-2">Customer Name</th>
+              <th class="p-4 print:p-2">Collected By Agent</th>
+              <th class="p-4 print:p-2 text-center">Number of Payments</th>
+              <th class="p-4 print:p-2 text-right">Total Amount Paid</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of customerSummary; track row.customer_name + row.agent_name) {
+              <tr class="border-b border-gray-100 hover:bg-blue-50/50 transition-colors print:border-b print:border-gray-300">
+                <td class="p-4 print:p-2 font-bold text-gray-800 print:text-black">{{ row.customer_name }}</td>
+                <td class="p-4 print:p-2 font-medium text-blue-700 print:text-black">{{ row.agent_name }} ({{ row.agent_code }})</td>
+                <td class="p-4 print:p-2 text-center text-gray-600 print:text-black">{{ row.count }}</td>
+                <td class="p-4 print:p-2 text-right font-bold text-green-600 print:text-black">₹{{ row.totalAmount }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="p-8 text-center text-gray-500">No collections found.</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+
+    </div>
+    
+    <!-- Grand Total Footer (Always Shows) -->
+    <div class="bg-gray-100 border-t-2 border-indigo-600 px-6 py-4 flex justify-between items-center shrink-0 print:bg-white print:border-t-2 print:border-black print:mt-4">
+      <span class="font-bold text-gray-800 print:text-black">Total Collection for Selected Period:</span>
+      <span class="text-2xl font-bold text-indigo-600 print:text-black">₹{{ getTotalCollection() | number:'1.2-2' }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- 👇 CSS for printing 👇 -->
+<style>
+  @media print {
+    /* 1. Hide the sidebar, header, and all buttons */
+    app-sidebar, app-header, nav, .sidebar, .topbar, button { 
+      display: none !important; 
+    }
+    
+    /* 2. Reset the page margins for a clean print */
+    body, html {
+      background: white !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* 3. Force the layout to take up the full page without the sidebar */
+    .h-\[calc\(100vh-80px\)\] {
+      height: auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100% !important;
+      margin-left: 0 !important;
+    }
+
+    /* 4. Make sure the table is 100% width and borders are visible */
+    table { 
+      width: 100% !important; 
+      border-collapse: collapse !important; 
+      margin-top: 20px;
+    }
+    th, td { 
+      border: 1px solid #000 !important; 
+      padding: 8px !important; 
+      font-size: 12px !important;
+    }
+    th { 
+      background-color: #f3f4f6 !important; 
+      -webkit-print-color-adjust: exact; 
+    }
+  }
+</style>

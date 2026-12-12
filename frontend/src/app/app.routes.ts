@@ -31,9 +31,9 @@ import { ExportDataComponent } from './components/pigmy-machine/export-data/expo
 import { ImportDataComponent } from './components/pigmy-machine/import-data/import-data';
 import { AgentManagementComponent } from './components/pigmy-machine/agent-management/agent-management';
 import { AgentLedgerComponent } from './components/pigmy-machine/agent-ledger/agent-ledger';
+import { ManualImportComponent } from './components/pigmy-machine/manual-import/manual-import';
 
-
-
+import { DailyScrollComponent } from './components/reports/daily-scroll/daily-scroll';
 
 import { Statement } from './components/statements/statement/statement';
 
@@ -52,7 +52,10 @@ export const routes: Routes = [
   { path: 'purchases', component: Purchases, canActivate: [AuthGuard], data: { moduleKey: 'purchases' } },
   { path: 'customers', component: Customers, canActivate: [AuthGuard], data: { moduleKey: 'customers' } },
   { path: 'suppliers', component: Suppliers, canActivate: [AuthGuard], data: { moduleKey: 'suppliers' } },
-  { path: 'ledgers', component: Ledgers, canActivate: [AuthGuard], data: { moduleKey: 'ledgers' } },
+  { path: 'ledgers', component: Ledgers, canActivate: [AuthGuard], data: { moduleKey: 'ledgers' } }, 
+
+
+  {path: 'reports/daily-scroll', component: DailyScrollComponent, canActivate: [AuthGuard], data: { moduleKey: 'reports_daily_scroll' }},
 
   // 3. RESTRICTED ROUTES (With moduleKey)
   { 
@@ -171,7 +174,15 @@ export const routes: Routes = [
 { 
   path: 'pigmy-machine/agent-ledger', 
   component: AgentLedgerComponent 
+},   
+
+
+{
+  path: 'pigmy-machine/manual-import',
+  component: ManualImportComponent
 },
+
+
 
 
 { path: 'statements', component: Statement, canActivate: [AuthGuard] },
