@@ -125,7 +125,7 @@ exports.submitVoucher = async (req, res) => {
             });
         }
 
-        // ---- Duplicate guard: same agent + same date already imported ----
+        // ---- Duplicate guard ----
         const existing = await AgentTracking.findOne({
             where: { agent_id, file_imported_date },
             transaction: t
@@ -138,7 +138,7 @@ exports.submitVoucher = async (req, res) => {
             });
         }
 
-        // ---- Validate all customers exist BEFORE any writes ----
+        // ---- Validate customers exist ----
         const accountIds = tempData.map(d => parseInt(d.account_no, 10)).filter(n => !isNaN(n));
         const customers = await Customer.findAll({
             where: { id: { [Op.in]: accountIds } },
@@ -154,39 +154,22 @@ exports.submitVoucher = async (req, res) => {
             });
         }
 
+        // 👇 ============================================================
+        // STEP A: Generate the scroll number FIRST (before the loop)
+        // ============================================================
+        const lastScroll = await AgentTracking.findOne({
+            where: { scroll_no: { [Op.ne]: null } },
+            order: [['scroll_no', 'DESC']],
+            transaction: t
+        });
+
+        let nextScrollNo = 'SC-0001';
+        if (lastScroll && lastScroll.scroll_no) {
+            const lastNum = parseInt(lastScroll.scroll_no.replace('SC-', ''), 10);
+            nextScrollNo = 'SC-' + String(lastNum + 1).padStart(4, '0');
+        }
+
         // ---- Post each row ----
-        // for (const item of tempData) {
-        //     const customerId = parseInt(item.account_no, 10);
-
-        //     await Customer.decrement('outstanding_balance', {
-        //         by: item.total_amount,
-        //         where: { id: customerId },
-        //         transaction: t
-        //     });
-
-        //     await Ledger.create({
-        //         description: `Pigmy Collection from ${item.holder_name}`,
-        //         type: 'INFLOW',
-        //         amount: item.total_amount,
-        //         reference_id: `PIGMY-${session_id}`,
-        //         customer_id: customerId,
-        //          created_by: created_by
-        //     }, { transaction: t });
-        // }
-
-                // ---- Post each row (Update Customer Balances ONLY) ----
-        // for (const item of tempData) {
-        //     const customerId = parseInt(item.account_no, 10);
-
-        //     await Customer.decrement('outstanding_balance', {
-        //         by: item.total_amount,
-        //         where: { id: customerId },
-        //         transaction: t
-        //     });
-        // }
-
-
-                // ---- Post each row ----
         for (const item of tempData) {
             const customerId = parseInt(item.account_no, 10);
 
@@ -197,57 +180,51 @@ exports.submitVoucher = async (req, res) => {
                 transaction: t
             });
 
-            // 2. 👇 ADD THIS: Create a Ledger entry FOR THE CUSTOMER 
-            // (This makes it show up in the Statement screen, but we mark it as 'PIGMY_PAYMENT' to hide it from the General Daybook)
+            // 2. Ledger entry for the customer (hidden from General Daybook via PIGMY_PAYMENT type)
             await Ledger.create({
                 description: `Pigmy Collection from ${item.holder_name}`,
-                type: 'PIGMY_PAYMENT', 
+                type: 'PIGMY_PAYMENT',
                 amount: item.total_amount,
-                reference_id: `PIGMY-${session_id}`,
-                customer_id: customerId, 
+                reference_id: nextScrollNo,      // 👈 SC-0001 for all rows in this batch
+                customer_id: customerId,
                 created_by: created_by
             }, { transaction: t });
         }
-        // ---- Create ONE Ledger Entry for the Agent's Collection ----
-        // Calculate the total of the file (which we already validated matches the amount)
+
+        // ---- Agent's informational entry (hidden from Daybook) ----
         const totalCollection = tempData.reduce((sum, item) => sum + parseFloat(item.total_amount), 0);
-        
-        // Get the agent's name for a clean description (Optional, but looks better)
+
         const Agent = require('../../models/pigmyModel/agentModel');
         const agent = await Agent.findByPk(agent_id, { transaction: t });
         const agentName = agent ? `${agent.first_name} ${agent.last_name}` : agent_code;
 
-        // await Ledger.create({
-        //     description: `Pigmy Cash Collected by Agent ${agentName} (Code: ${agent_code})`,
-        //     type: 'INFLOW',
-        //     amount: totalCollection,
-        //     reference_id: `PIGMY-${session_id}`,
-        //     customer_id: null, // Null because this is from the Agent, not a single customer
-        //     created_by: created_by
-        // }, { transaction: t });
-   await Ledger.create({
+        await Ledger.create({
             description: `Pigmy Cash Collected by Agent ${agentName} (Code: ${agent_code})`,
-            type: 'AGENT_COLLECTION', // 👈 New custom type
-            amount: 0.00,             // 👈 Force amount to 0 so it doesn't affect total cash
-            reference_id: `PIGMY-${session_id}`,
+            type: 'AGENT_COLLECTION',
+            amount: 0.00,
+            reference_id: nextScrollNo,          // 👈 same scroll for consistency
             customer_id: null,
             created_by: created_by
         }, { transaction: t });
 
-
-        // ---- Record the import (blocks re-import) ----
+        // ---- Record the import with scroll_no ----
         await AgentTracking.create({
             agent_id,
             agent_code,
             file_imported_date,
-            amount
+            amount,
+            scroll_no: nextScrollNo
         }, { transaction: t });
 
         // ---- Cleanup ----
         await TempPigmy.destroy({ where: { session_id }, transaction: t });
 
         await t.commit();
-        res.json({ success: true, message: 'Voucher created and posted successfully' });
+        res.json({
+            success: true,
+            message: 'Voucher created and posted successfully',
+            scroll_no: nextScrollNo
+        });
     } catch (error) {
         await t.rollback();
         console.error('submitVoucher error:', error);

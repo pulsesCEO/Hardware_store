@@ -98,15 +98,32 @@ export const APP_MENU: MenuItem[] = [
     ]
   },
      
+
   
     { 
     label: 'Statements', 
     path: '/statements', 
     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', 
     moduleKey: 'statements' 
-  },
+  }, 
 
-
+ {
+  label: 'Day Management',
+  icon: 'calendar-outline',
+  moduleKey: 'day_management',
+  children: [
+    { label: 'Open / Close Day',
+       path: '/day-management/open-close',
+       icon: 'calendar-outline',
+       moduleKey: 'day_management_open_close' 
+    },
+    { label: 'Holiday Master',
+         path: '/day-management/holiday-master',
+         icon: 'calendar-outline',
+         moduleKey: 'day_management_holiday_master' 
+      },
+  ]
+},
 
   {
     label: 'Reports',

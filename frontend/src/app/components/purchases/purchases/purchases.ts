@@ -119,55 +119,55 @@ export class Purchases implements OnInit {
     this.grandTotal = this.subTotal + this.taxTotal;
   }
 
-   savePurchase() {
-    if (!this.selectedSupplierId || this.cart.length === 0) {
-      this.showMessage('Please select a supplier and add at least one item.', true);
-      return;
-    }
-
-    this.isSaving = true;
-
-    // 👇 1. Get the 'user' string from local storage
-    const userString = localStorage.getItem('user'); 
-    let currentUserId = null;
-
-    // 👇 2. Parse it to get the ID
-    if (userString) {
-      try {
-        const userObj = JSON.parse(userString);
-        currentUserId = userObj.id; // This will extract the '2'
-      } catch (e) {
-        console.error("Error parsing user from local storage", e);
-      }
-    }
-
-    console.log("Extracted User ID:", currentUserId); // 👈 Check your browser console to ensure it says 2
-
-    const payload = {
-      supplier_id: this.selectedSupplierId,
-      items: this.cart,
-      sub_total: this.subTotal,
-      tax_amount: this.taxTotal,
-      total_amount: this.grandTotal,
-      payment_mode: this.isCreditPurchase ? 'Supplier Credit' : 'Cash',
-      user_id: currentUserId // 👈 This will now send '2' to the backend
-    };
-
-    this.http.post('http://localhost:5000/api/purchases', payload).subscribe({
-      next: (res: any) => {
-        this.isSaving = false;
-        this.showMessage(`Purchase ${res.purchase_no} saved successfully!`, false);
-        this.resetForm();
-        this.loadPurchases(); 
-        this.loadData(); 
-        this.activeTab = 'list'; 
-      },
-      error: (err) => {
-        this.isSaving = false;
-        this.showMessage(err.error?.error || 'Failed to save purchase', true);
-      }
-    });
+ savePurchase() {
+  if (!this.selectedSupplierId || this.cart.length === 0) {
+    this.showMessage('Please select a supplier and add at least one item.', true);
+    return;
   }
+
+  this.isSaving = true;
+
+  const userString = localStorage.getItem('user'); 
+  let currentUserId = null;
+
+  if (userString) {
+    try {
+      const userObj = JSON.parse(userString);
+      currentUserId = userObj.id;
+    } catch (e) {
+      console.error("Error parsing user from local storage", e);
+    }
+  }
+
+  console.log("Extracted User ID:", currentUserId);
+
+  const payload = {
+    supplier_id: this.selectedSupplierId,
+    items: this.cart,
+    sub_total: this.subTotal,
+    tax_amount: this.taxTotal,
+    total_amount: this.grandTotal,
+    payment_mode: this.isCreditPurchase ? 'Supplier Credit' : 'Cash',
+    user_id: currentUserId
+  };
+
+  this.http.post('http://localhost:5000/api/purchases', payload).subscribe({
+    next: (res: any) => {
+      this.isSaving = false;
+      this.showMessage(`Purchase ${res.purchase_no} saved successfully!`, false);
+      this.resetForm();
+      this.loadPurchases(); 
+      this.loadData(); 
+      this.activeTab = 'list'; 
+    },
+    error: (err) => {
+      this.isSaving = false;
+      // 👇 Now shows the day-closed message from the backend
+      const backendMsg = err?.error?.message || err?.error?.error || 'Failed to save purchase';
+      this.showMessage(backendMsg, true);
+    }
+  });
+}
 
   resetForm() {
     this.selectedSupplierId = null;

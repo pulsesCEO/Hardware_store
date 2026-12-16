@@ -88,11 +88,11 @@
   <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
       <p class="text-sm font-medium text-gray-500 mb-2">Total debit</p>
-      <h3 class="text-3xl font-bold text-green-500">₹{{ statementData.totalDebit | number:'1.2-2' }}</h3>
+      <h3 class="text-3xl font-bold text-red-500">₹{{ statementData.totalDebit | number:'1.2-2' }}</h3>
     </div>
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
       <p class="text-sm font-medium text-gray-500 mb-2">Total credit</p>
-      <h3 class="text-3xl font-bold text-red-500">₹{{ statementData.totalCredit | number:'1.2-2' }}</h3>
+      <h3 class="text-3xl font-bold text-green-500">₹{{ statementData.totalCredit | number:'1.2-2' }}</h3>
     </div>
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
       <p class="text-sm font-medium text-gray-500 mb-2">Grand total balance</p>
