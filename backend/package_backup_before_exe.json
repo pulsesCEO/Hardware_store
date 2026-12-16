@@ -1,0 +1,43 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bin": "server.js",
+  "pkg": {
+    "scripts": [
+      "models/**/*.js",
+      "routes/**/*.js",
+      "controllers/**/*.js",
+      "config/**/*.js",
+      "scripts/**/*.js",
+      "middleware/**/*.js",
+      "seeders/**/*.js",
+      "../node_modules/sqlite3/**/*.js"
+    ],
+    "assets": [
+      "Data/**/*",
+      "public/**/*",
+      "../node_modules/sqlite3/**/*.node"
+    ]
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.3.1",
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1"
+  }
+}

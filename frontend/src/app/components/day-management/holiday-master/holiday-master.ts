@@ -28,7 +28,8 @@ export class HolidayMaster implements OnInit {
   offMessage = '';
   offIsError = false;
 
-  dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; 
+  // 7 weekday names + "No Holiday" at index 7
+dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'No Holiday'];
 
   // 👇 ADD THIS ONE LINE 
    activeTab: 'holidays' | 'weekly' = 'holidays';
@@ -109,32 +110,59 @@ export class HolidayMaster implements OnInit {
     });
   }
 
-  addWeeklyOff(): void {
-    if (this.newWeeklyOff.day_of_week === null || this.newWeeklyOff.day_of_week === undefined) {
-      this.showOffMsg('Please select a day.', true);
+addWeeklyOff(): void {
+  if (this.newWeeklyOff.day_of_week === null || this.newWeeklyOff.day_of_week === undefined) {
+    this.showOffMsg('Please select a day.', true);
+    return;
+  }
+
+  // 👇 If user picked "No Holiday", remove any existing weekly offs and stop
+  if (Number(this.newWeeklyOff.day_of_week) === 7) {
+    if (this.weeklyOffs.length === 0) {
+      this.showOffMsg('No weekly offs to remove — the shop is already open every day.', false);
       return;
     }
-
-    const user = this.authService.getUser();
-    this.isSavingOff = true;
-
-    this.holidayService.addWeeklyOff({
-      day_of_week: Number(this.newWeeklyOff.day_of_week),
-      description: this.newWeeklyOff.description || this.dayNames[this.newWeeklyOff.day_of_week],
-      user_id: Number(user?.id) || 0
-    }).subscribe({
-      next: (res) => {
-        this.isSavingOff = false;
-        this.newWeeklyOff = { day_of_week: 0, description: '' };
-        this.showOffMsg(res.message || 'Weekly off added.', false);
-        this.loadWeeklyOffs();
-      },
-      error: (err) => {
-        this.isSavingOff = false;
-        this.showOffMsg(err?.error?.message || err?.error?.error || 'Failed to add weekly off.', true);
-      }
+    if (!confirm('This will remove all weekly offs and keep the shop open every day. Continue?')) {
+      return;
+    }
+    // Delete all existing weekly offs one by one
+    const ids = this.weeklyOffs.map(w => w.id);
+    let removed = 0;
+    ids.forEach(id => {
+      this.holidayService.deleteWeeklyOff(id).subscribe({
+        next: () => {
+          removed++;
+          if (removed === ids.length) {
+            this.showOffMsg('All weekly offs removed — shop now open every day.', false);
+            this.loadWeeklyOffs();
+          }
+        }
+      });
     });
+    return;
   }
+
+  // Normal weekday selection
+  const user = this.authService.getUser();
+  this.isSavingOff = true;
+
+  this.holidayService.addWeeklyOff({
+    day_of_week: Number(this.newWeeklyOff.day_of_week),
+    description: this.newWeeklyOff.description || this.dayNames[this.newWeeklyOff.day_of_week],
+    user_id: Number(user?.id) || 0
+  }).subscribe({
+    next: (res) => {
+      this.isSavingOff = false;
+      this.newWeeklyOff = { day_of_week: 0, description: '' };
+      this.showOffMsg(res.message || 'Weekly off added.', false);
+      this.loadWeeklyOffs();
+    },
+    error: (err) => {
+      this.isSavingOff = false;
+      this.showOffMsg(err?.error?.message || err?.error?.error || 'Failed to add weekly off.', true);
+    }
+  });
+}
 
   deleteWeeklyOff(id: number): void {
     if (!confirm('Remove this weekly off?')) return;
