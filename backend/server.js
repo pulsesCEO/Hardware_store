@@ -4,6 +4,8 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 require('dotenv').config();
+require('./middleware/checkDayOpen')
+require('./seeders/userSeeder')
 
 const sequelize = require('./config/database'); 
 

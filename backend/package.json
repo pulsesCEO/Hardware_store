@@ -18,13 +18,17 @@
       "controllers/**/*.js",
       "config/**/*.js",
       "scripts/**/*.js",
-      "../node_modules/sqlite3/**/*.js"
+      "middleware/**/*.js",
+      "seeders/**/*.js"
     ],
     "assets": [
-      "Data/**/*",
       "public/**/*",
-      "../node_modules/sqlite3/**/*.node"
-    ]
+      "node_modules/sqlite3/build/Release/node_sqlite3.node"
+    ],
+    "targets": [
+      "node22-win-x64"
+    ],
+    "outputPath": "dist"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -35,6 +39,10 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.3.1",
     "pg": "^8.23.1",
+    "sequelize": "^6.37.8",
     "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.26.3"
   }
 }
