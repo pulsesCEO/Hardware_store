@@ -172,63 +172,56 @@ export class SalesBilling implements OnInit {
   //     }
   //   });
   // }
-  saveInvoice() {
-    if (this.cart.length === 0) return;
+saveInvoice() {
+  if (this.cart.length === 0) return;
 
-    // --- NEW: CREDIT LIMIT VALIDATION ---
-    if (this.paymentMode === 'Store Credit') {
-      // 1. Make sure a customer is actually selected
-      if (!this.selectedCustomer) {
-        this.showMessage('Store Credit requires a registered customer. Please select a customer.', true);
-        return; 
-      }
-
-      // 2. Convert to numbers to prevent string math errors
-      const currentOutstanding = Number(this.selectedCustomer.outstanding_balance) || 0;
-      const creditLimit = Number(this.selectedCustomer.credit_limit) || 0;
-      const newTotalDue = currentOutstanding + this.grandTotal;
-
-      // 3. Check if the new total exceeds the limit
-      if (newTotalDue > creditLimit) {
-        this.showMessage(
-          `Credit Limit Exceeded for ${this.selectedCustomer.name}! Limit: ₹${creditLimit}, Current Due: ₹${currentOutstanding}, New Bill: ₹${this.grandTotal}`, 
-          true
-        );
-        return; // Stop the invoice from saving
-      }
+  // --- Credit Limit Validation ---
+  if (this.paymentMode === 'Store Credit') {
+    if (!this.selectedCustomer) {
+      this.showMessage('Store Credit requires a registered customer. Please select a customer.', true);
+      return; 
     }
 
+    const currentOutstanding = Number(this.selectedCustomer.outstanding_balance) || 0;
+    const creditLimit = Number(this.selectedCustomer.credit_limit) || 0;
+    const newTotalDue = currentOutstanding + this.grandTotal;
 
-    
-    // ------------------------------------
-
-    // If it's Cash or UPI, or the limit is fine, proceed to save
-    this.isSaving = true;
-
-    const currentUser = this.authService.getUser();
-
-    const payload = {
-      customer_id: this.selectedCustomer ? this.selectedCustomer.id : null,
-      items: this.cart,
-      sub_total: this.subTotal,
-      tax_amount: this.taxTotal,
-      total_amount: this.grandTotal,
-      payment_mode: this.paymentMode,
-      user_id: currentUser ? currentUser.id : null 
-    };
-
-    this.http.post<any>('http://localhost:5000/api/sales', payload).subscribe({
-      next: (res) => {
-        this.isSaving = false;
-        this.savedInvoiceNo = res.invoice_no; 
-        this.showMessage(`Invoice ${res.invoice_no} saved successfully!`, false);
-      },
-      error: (err) => {
-        this.isSaving = false;
-        this.showMessage(err.error?.error || 'Failed to save invoice', true);
-      }
-    });
+    if (newTotalDue > creditLimit) {
+      this.showMessage(
+        `Credit Limit Exceeded for ${this.selectedCustomer.name}! Limit: ₹${creditLimit}, Current Due: ₹${currentOutstanding}, New Bill: ₹${this.grandTotal}`, 
+        true
+      );
+      return; 
+    }
   }
+
+  this.isSaving = true;
+  const currentUser = this.authService.getUser();
+
+  const payload = {
+    customer_id: this.selectedCustomer ? this.selectedCustomer.id : null,
+    items: this.cart,
+    sub_total: this.subTotal,
+    tax_amount: this.taxTotal,
+    total_amount: this.grandTotal,
+    payment_mode: this.paymentMode,
+    user_id: currentUser ? currentUser.id : null 
+  };
+
+  this.http.post<any>('http://localhost:5000/api/sales', payload).subscribe({
+    next: (res) => {
+      this.isSaving = false;
+      this.savedInvoiceNo = res.invoice_no; 
+      this.showMessage(`Invoice ${res.invoice_no} saved successfully!`, false);
+    },
+    error: (err) => {
+      this.isSaving = false;
+      // 👇 Check both 'message' and 'error' so day-closed message shows up
+      const backendMsg = err?.error?.message || err?.error?.error || 'Failed to save invoice';
+      this.showMessage(backendMsg, true);
+    }
+  });
+}
 
 
   startNewBill() {

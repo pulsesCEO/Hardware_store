@@ -86,32 +86,34 @@ export class Ledgers implements OnInit {
     this.isModalOpen = false;
     this.selectedEntity = null;
     this.paymentNote = ''; // 👈 Reset note when closing
-  }
+  } 
 
-  submitPayment() {
-    if (this.paymentAmount <= 0) return;
+  
+submitPayment() {
+  if (this.paymentAmount <= 0) return;
 
-    const user = this.authService.getUser(); 
-    const url = this.modalType === 'collect' 
-      ? 'http://localhost:5000/api/ledgers/collect-payment'
-      : 'http://localhost:5000/api/ledgers/pay-supplier';
+  const user = this.authService.getUser(); 
+  const url = this.modalType === 'collect' 
+    ? 'http://localhost:5000/api/ledgers/collect-payment'
+    : 'http://localhost:5000/api/ledgers/pay-supplier';
 
-    // 👇 NEW: Send the paymentNote in the payload
-    const payload = this.modalType === 'collect'
-      ? { customer_id: this.selectedEntity.id, amount: this.paymentAmount, user_id: user?.id, note: this.paymentNote }
-      : { supplier_id: this.selectedEntity.id, amount: this.paymentAmount, user_id: user?.id, note: this.paymentNote };
+  const payload = this.modalType === 'collect'
+    ? { customer_id: this.selectedEntity.id, amount: this.paymentAmount, user_id: user?.id, note: this.paymentNote }
+    : { supplier_id: this.selectedEntity.id, amount: this.paymentAmount, user_id: user?.id, note: this.paymentNote };
 
-    this.http.post(url, payload).subscribe({
-      next: (res: any) => {
-        this.closeModal();
-        this.showMessage(res.message, false);
-        this.loadData();
-      },
-      error: (err) => {
-        this.showMessage(err.error?.error || 'Transaction failed', true);
-      }
-    });
-  }
+  this.http.post(url, payload).subscribe({
+    next: (res: any) => {
+      this.closeModal();
+      this.showMessage(res.message, false);
+      this.loadData();
+    },
+    error: (err) => {
+      // 👇 Now shows the day-closed message from backend
+      const backendMsg = err?.error?.message || err?.error?.error || 'Transaction failed';
+      this.showMessage(backendMsg, true);
+    }
+  });
+}
 
   openViewAll(type: 'debtors' | 'creditors') {
     if (type === 'debtors') this.isViewAllDebtorsOpen = true;

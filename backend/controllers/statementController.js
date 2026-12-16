@@ -48,7 +48,8 @@ exports.getCustomerStatement = async (req, res) => {
                 credit: Number(pay.amount) 
             });
         });
-        transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+        // transactions.sort((a, b) => new Date(a.date) - new Date(b.date)); 
+                transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
 
         let totalDebit = 0, totalCredit = 0, runningBalance = 0;
         transactions = transactions.map(t => {

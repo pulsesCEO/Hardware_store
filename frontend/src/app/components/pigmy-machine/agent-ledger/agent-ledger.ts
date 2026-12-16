@@ -83,39 +83,38 @@ export class AgentLedgerComponent implements OnInit {
     this.showDepositModal = false;
   }
 
-  submitDeposit(): void {
-    if (this.depositAmount <= 0 || this.depositAmount > this.currentBalance) {
-      alert('Invalid deposit amount. You cannot deposit more than the current balance.');
-      return;
-    }
-
-    this.isSavingDeposit = true;
-    const user = this.authService.getUser();
-
-
-     // 👇 Get the selected agent's name
-    const selectedAgent = this.agents.find(a => a.id === this.selectedAgentId);
-    const agentName = selectedAgent ? `${selectedAgent.first_name} ${selectedAgent.last_name}` : '';
-
-
-    this.http.post<any>('http://localhost:5000/api/pigmy/agents/deposit', {
-      agent_id: this.selectedAgentId,
-      amount: this.depositAmount,
-      user_id: user ? user.id : 0,
-       agent_name: agentName // 👈 Send it to the backend
-    }).subscribe({
-      next: (res) => {
-        this.isSavingDeposit = false;
-        this.closeDepositModal();
-        this.loadLedger(); // Reload to show the new debit entry
-        alert('Cash deposited successfully!');
-      },
-      error: () => {
-        this.isSavingDeposit = false;
-        alert('Failed to deposit cash');
-      }
-    });
+submitDeposit(): void {
+  if (this.depositAmount <= 0 || this.depositAmount > this.currentBalance) {
+    alert('Invalid deposit amount. You cannot deposit more than the current balance.');
+    return;
   }
+
+  this.isSavingDeposit = true;
+  const user = this.authService.getUser();
+
+  const selectedAgent = this.agents.find(a => a.id === this.selectedAgentId);
+  const agentName = selectedAgent ? `${selectedAgent.first_name} ${selectedAgent.last_name}` : '';
+
+  this.http.post<any>('http://localhost:5000/api/pigmy/agents/deposit', {
+    agent_id: this.selectedAgentId,
+    amount: this.depositAmount,
+    user_id: user ? user.id : 0,
+    agent_name: agentName
+  }).subscribe({
+    next: (res) => {
+      this.isSavingDeposit = false;
+      this.closeDepositModal();
+      this.loadLedger();
+      alert('Cash deposited successfully!');
+    },
+    error: (err) => {
+      this.isSavingDeposit = false;
+      // 👇 Read the real backend message (day-closed, validation, etc.)
+      const msg = err?.error?.message || err?.error?.error || 'Failed to deposit cash';
+      alert(msg);
+    }
+  });
+}
 
   // Calculate total credits
   get totalCredits(): number {

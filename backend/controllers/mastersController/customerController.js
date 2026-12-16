@@ -34,16 +34,49 @@ const { Op } = require('sequelize');
 //     }
 // }; 
 
+// exports.getAllCustomers = async (req, res) => {
+//     try {
+//         const { user_id, role } = req.query;
+//         let whereClause = {};
+
+//         // Get the list of allowed IDs for this user
+//         const allowedIds = await getAllowedUserIds(user_id, role);
+
+//         if (allowedIds) {
+//             whereClause.created_by = { [Op.in]: allowedIds }; 
+//         }
+
+//         const customers = await Customer.findAll({ 
+//             where: whereClause,
+//             order: [['id', 'DESC']] 
+//         });
+//         res.json(customers);
+//     } catch (error) {
+//         console.error(error);
+//         res.status(500).json({ error: "Failed to fetch customers" });
+//     }
+// };
 exports.getAllCustomers = async (req, res) => {
     try {
         const { user_id, role } = req.query;
         let whereClause = {};
 
         // Get the list of allowed IDs for this user
-        const allowedIds = await getAllowedUserIds(user_id, role);
+        let allowedIds = await getAllowedUserIds(user_id, role);
 
-        if (allowedIds) {
+        // 👇 THE FIX: Filter out any 'NaN', null, or undefined values
+        if (Array.isArray(allowedIds)) {
+            allowedIds = allowedIds.filter(id => id !== null && id !== undefined && !isNaN(Number(id)));
+            // Convert strings to numbers (just in case)
+            allowedIds = allowedIds.map(id => Number(id));
+        }
+
+        // Only apply the filter if there are valid IDs
+        if (allowedIds && allowedIds.length > 0) {
             whereClause.created_by = { [Op.in]: allowedIds }; 
+        } else if (allowedIds && allowedIds.length === 0) {
+            // If no IDs are allowed, return an empty array instead of crashing
+            return res.json([]);
         }
 
         const customers = await Customer.findAll({ 
@@ -56,7 +89,6 @@ exports.getAllCustomers = async (req, res) => {
         res.status(500).json({ error: "Failed to fetch customers" });
     }
 };
-
 
 
 exports.createCustomer = async (req, res) => {

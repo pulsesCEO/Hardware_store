@@ -30,7 +30,9 @@ const PurchaseItem = require('./models/salesModel/purchaseItemModel');
 const ledgerRoutes = require('./routes/ledgerRoutes');
 const statementRoutes = require('./routes/statementRoutes');
 const User = require('./models/userModel');
-const pigmyRoutes = require('./routes/pigmyRoutes');
+const pigmyRoutes = require('./routes/pigmyRoutes'); 
+const dayRoutes = require('./routes/dayRoutes'); 
+
 // ==========================================
 // 👇 3. DATABASE RELATIONSHIPS (Centralized)
 // ==========================================
@@ -58,7 +60,11 @@ if (!fs.existsSync(uploadsDir)) {
 // MIDDLEWARE
 app.use(cors()); 
 app.use(express.json()); 
-app.use('/uploads', express.static(uploadsDir)); 
+app.use('/uploads', express.static(uploadsDir));  
+
+// 👇 ADD THESE TWO LINES
+const checkDayOpen = require('./middleware/checkDayOpen');
+app.use(checkDayOpen);
 
 // ROUTES USAGE
 app.use('/api/masters/units', unitRoutes); 
@@ -74,7 +80,8 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/purchases', purchaseRoutes);
 app.use('/api/ledgers', ledgerRoutes);
 app.use('/api/statements', statementRoutes); 
-app.use('/api/pigmy', pigmyRoutes);
+app.use('/api/pigmy', pigmyRoutes); 
+app.use('/api/day', dayRoutes);
 
 
 app.get('/api/health', async (req, res) => {

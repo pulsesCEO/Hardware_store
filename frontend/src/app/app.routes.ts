@@ -36,6 +36,10 @@ import { ManualImportComponent } from './components/pigmy-machine/manual-import/
 import { DailyScrollComponent } from './components/reports/daily-scroll/daily-scroll';
 
 import { Statement } from './components/statements/statement/statement';
+import { DayManagement } from './components/day-management/day-management/day-management';
+import { HolidayMaster } from './components/day-management/holiday-master/holiday-master';
+import { DayOpenClose } from './components/day-management/day-open-close/day-open-close';
+
 
 export const routes: Routes = [
   // 1. PUBLIC ROUTE (No Guard)
@@ -189,7 +193,15 @@ export const routes: Routes = [
 
 
 
-
+{
+  path: 'day-management',
+  component: DayManagement,
+  children: [
+    { path: '', redirectTo: 'open-close', pathMatch: 'full' },
+    { path: 'open-close', component: DayOpenClose },
+    { path: 'holiday-master', component: HolidayMaster }
+  ]
+},
 
 
   // 4. ACCESS DENIED PAGE
